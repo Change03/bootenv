@@ -10,7 +10,7 @@ A free, single-purpose static web tool: paste `application.yml` or `application.
 
 Everything runs in the browser. No server, no analytics, no account, no build step, no dependencies at runtime except a vendored YAML parser.
 
-Live at **https://change03.github.io/bootenv/** (once Pages is enabled).
+Live at **https://change03.github.io/bootenv/** (GitHub Pages, `main` → `/docs`, deployed 2026-12-04).
 
 ## Layout
 
