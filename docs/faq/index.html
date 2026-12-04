@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot environment variables — frequently asked questions — BootEnv</title>
+<meta name="description" content="Answers to the questions that come up when moving Spring Boot properties into environment variables: the ddl-auto name, lists, map keys, profiles, Docker Compose quoting and Kubernetes Secrets.">
+<link rel="canonical" href="https://change03.github.io/bootenv/faq/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Spring Boot environment variables — FAQ">
+<meta property="og:description" content="Short, specific answers about naming, lists, profiles, Docker Compose and Kubernetes.">
+<meta property="og:image" content="https://change03.github.io/bootenv/assets/og.png">
+<meta property="og:url" content="https://change03.github.io/bootenv/faq/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What is the environment variable name for spring.jpa.hibernate.ddl-auto?","acceptedAnswer":{"@type":"Answer","text":"SPRING_JPA_HIBERNATE_DDLAUTO. Dots become underscores, the dash is removed rather than replaced, and the name is upper-cased. The spelling SPRING_JPA_HIBERNATE_DDL_AUTO often works through Spring's fallback lookup, but it is not the documented name and it breaks where the variable name itself becomes a map key."}},
+{"@type":"Question","name":"Do environment variables override application.yml in Spring Boot?","acceptedAnswer":{"@type":"Answer","text":"Yes. Operating system environment variables sit above application.yml, application.properties and profile-specific files, and below command line arguments, SPRING_APPLICATION_JSON and Java system properties."}},
+{"@type":"Question","name":"How do I set a list with environment variables?","acceptedAnswer":{"@type":"Answer","text":"Give each element its index: spring.kafka.bootstrap-servers[0] is SPRING_KAFKA_BOOTSTRAPSERVERS_0. A list is bound from one source and replaced as a whole, so setting only index 0 leaves a one-element list."}},
+{"@type":"Question","name":"Why does my override do nothing?","acceptedAnswer":{"@type":"Answer","text":"Spring ignores properties that no component binds, so a misspelled variable name starts the application with the previous value and no error. Compare the variable against the property path in the file, and remember that the dash is removed rather than turned into an underscore."}},
+{"@type":"Question","name":"How do I override a map key such as an OAuth2 client registration?","acceptedAnswer":{"@type":"Answer","text":"Use SPRING_APPLICATION_JSON with the original key names. Environment variable names cannot carry dots, so Spring decodes them back into a key and lower-cases it; a registration called my-client becomes my.client and no longer matches."}},
+{"@type":"Question","name":"What is the difference between env_file and environment in Docker Compose?","acceptedAnswer":{"@type":"Answer","text":"environment sets variables on the container inside compose.yaml. env_file names a file that Compose reads and passes to the container, one variable per line; with several files the later one wins. docker run --env-file also reads a file, but keeps quotes as part of the value."}},
+{"@type":"Question","name":"Why did my password change when I put it there?","acceptedAnswer":{"@type":"Answer","text":"A dollar sign is special in several places. Compose interpolates $ inside compose.yaml values, so a literal dollar must be written $$; some shells expand it; and Kubernetes expands $(NAME) inside env values. Quote the value for the reader that consumes it."}},
+{"@type":"Question","name":"Is a Kubernetes Secret encrypted?","acceptedAnswer":{"@type":"Answer","text":"No. A Secret holds base64-encoded data, and stringData is plain text that the API server encodes for you. Anyone who can read the object or an etcd backup can read the value, so use encryption at rest, RBAC and an external secret manager for real protection."}},
+{"@type":"Question","name":"Does changing a ConfigMap restart my pods?","acceptedAnswer":{"@type":"Answer","text":"No. Environment variables are read when the container starts, so the new value is used on the next start. Mounted ConfigMap files are updated by kubelet after a delay, but Spring does not re-read them unless you add a refresh mechanism or restart."}},
+{"@type":"Question","name":"Do I have to delete application.yml after moving to environment variables?","acceptedAnswer":{"@type":"Answer","text":"No. Keep it as the default for local runs and tests, and override only the values that differ per environment. Deleting it means every local run needs the full set of variables."}},
+{"@type":"Question","name":"Is my configuration uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Parsing and conversion run in JavaScript in your browser tab, there is no request when you type, and the tool stores your input only in this browser's local storage so it survives a reload. You can confirm both in the network panel and in your browser's site data."}},
+{"@type":"Question","name":"Does the tool support application.properties input?","acceptedAnswer":{"@type":"Answer","text":"Yes. It detects YAML or .properties automatically, and both produce the same variable names. Indexed keys such as app.clients[0].url become APP_CLIENTS_0_URL."}},
+{"@type":"Question","name":"What about profiles in a multi-document YAML file?","acceptedAnswer":{"@type":"Answer","text":"Documents separated by --- are read separately. The document without spring.config.activate.on-profile is the base; choose a profile in the tool and that document is merged on top of it, the order Spring uses. Set SPRING_PROFILES_ACTIVE at runtime so the same document is applied when the application starts."}},
+{"@type":"Question","name":"Can I use these variables with @ConfigurationProperties records?","acceptedAnswer":{"@type":"Answer","text":"Yes. Relaxed binding applies to constructor binding as well, so SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE binds to maximumPoolSize in a record or class. Names are matched case-insensitively, so the spelling in your class does not have to match the file."}},
+{"@type":"Question","name":"Does the output work for Helm charts?","acceptedAnswer":{"@type":"Answer","text":"Convert the rendered manifest, not the template. Values such as {{ .Values.dbPassword }} are Helm syntax, not YAML, and parsing them produces nonsense."}}
+]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="BootEnv home">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1d4ed8"/><path d="M8 7.5 4.8 12 8 16.5M16 7.5 19.2 12 16 16.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>BootEnv</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Tool</a>
+      <a href="../guide/index.html">Guide</a>
+      <a href="index.html" aria-current="page">FAQ</a>
+      <a href="../about/index.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <article class="doc">
+    <p class="eyebrow">FAQ</p>
+    <h1>Questions that come up the first time</h1>
+    <p class="lede">Short answers, with the reason behind each one. The <a href="../guide/index.html">guide</a> has the long version.</p>
+
+    <h2>What is the environment variable name for <code>spring.jpa.hibernate.ddl-auto</code>?</h2>
+    <p><code>SPRING_JPA_HIBERNATE_DDLAUTO</code>. Dots become underscores, the dash is removed rather than replaced, and the name is upper-cased. The spelling <code>SPRING_JPA_HIBERNATE_DDL_AUTO</code> often works through Spring's fallback lookup, but it is not the documented name and it breaks where the variable name itself becomes a map key.</p>
+
+    <h2>Do environment variables override <code>application.yml</code>?</h2>
+    <p>Yes. Operating system environment variables sit above <code>application.yml</code>, <code>application.properties</code> and profile-specific files, and below command line arguments, <code>SPRING_APPLICATION_JSON</code> and Java system properties. The full order is in the <a href="../guide/index.html#precedence">guide</a>.</p>
+
+    <h2>How do I set a list?</h2>
+    <p>Give each element its index: <code>spring.kafka.bootstrap-servers[0]</code> is <code>SPRING_KAFKA_BOOTSTRAPSERVERS_0</code>. A list is bound from one source and replaced as a whole, so setting only index 0 leaves a one-element list.</p>
+
+    <h2>Why does my override do nothing?</h2>
+    <p>Spring ignores properties that no component binds, so a misspelled variable name starts the application with the previous value and no error. Compare the variable against the property path in the file — the tool's <a href="../index.html">checker tab</a> does exactly that — and remember that the dash is removed rather than turned into an underscore.</p>
+
+    <h2>How do I override a map key such as an OAuth2 client registration?</h2>
+    <p>Use <code>SPRING_APPLICATION_JSON</code> with the original key names. Environment variable names cannot carry dots, so Spring decodes them back into a key and lower-cases it; a registration called <code>my-client</code> becomes <code>my.client</code> and no longer matches.</p>
+
+    <h2><code>env_file</code> or <code>environment</code> in Docker Compose?</h2>
+    <p><code>environment</code> sets variables on the container inside <code>compose.yaml</code>. <code>env_file</code> names a file that Compose reads and passes to the container, one variable per line; with several files the later one wins. <code>docker run --env-file</code> also reads a file, but keeps quotes as part of the value.</p>
+
+    <h2>Why did my password change when I put it there?</h2>
+    <p>A dollar sign is special in several places. Compose interpolates <code>$</code> inside <code>compose.yaml</code> values, so a literal dollar must be written <code>$$</code>; some shells expand it; and Kubernetes expands <code>$(NAME)</code> inside env values. Quote the value for the reader that consumes it.</p>
+
+    <h2>Is a Kubernetes Secret encrypted?</h2>
+    <p>No. A Secret holds base64-encoded data, and <code>stringData</code> is plain text that the API server encodes for you. Anyone who can read the object or an etcd backup can read the value, so use encryption at rest, RBAC and an external secret manager for real protection. The <a href="../kubernetes-configmap/index.html">ConfigMap and Secret example</a> shows the manifests together.</p>
+
+    <h2>Does changing a ConfigMap restart my pods?</h2>
+    <p>No. Environment variables are read when the container starts, so the new value is used on the next start. Mounted ConfigMap files are updated by kubelet after a delay, but Spring does not re-read them unless you add a refresh mechanism or restart.</p>
+
+    <h2>Do I have to delete <code>application.yml</code>?</h2>
+    <p>No. Keep it as the default for local runs and tests, and override only the values that differ per environment. Deleting it means every local run needs the full set of variables.</p>
+
+    <h2>Is my configuration uploaded anywhere?</h2>
+    <p>No. Parsing and conversion run in JavaScript in your browser tab, there is no request when you type, and the tool stores your input only in this browser's local storage so it survives a reload. You can confirm both in the network panel and in your browser's site data.</p>
+
+    <h2>Does it accept <code>application.properties</code>?</h2>
+    <p>Yes. It detects YAML or <code>.properties</code> automatically, and both produce the same variable names. Indexed keys such as <code>app.clients[0].url</code> become <code>APP_CLIENTS_0_URL</code>.</p>
+
+    <h2>What about profiles in a multi-document YAML file?</h2>
+    <p>Documents separated by <code>---</code> are read separately. The document without <code>spring.config.activate.on-profile</code> is the base; choose a profile in the tool and that document is merged on top of it, the order Spring uses. Set <code>SPRING_PROFILES_ACTIVE</code> at runtime so the same document is applied when the application starts.</p>
+
+    <h2>Can I use these variables with <code>@ConfigurationProperties</code> records?</h2>
+    <p>Yes. Relaxed binding applies to constructor binding as well, so <code>SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE</code> binds to <code>maximumPoolSize</code> (or <code>maximum-pool-size</code> in YAML) in a record or class. Names are matched case-insensitively, so the spelling in your class does not have to match the file.</p>
+
+    <h2>Does the output work for Helm charts?</h2>
+    <p>Convert the rendered manifest, not the template. Values such as <code>{{ .Values.dbPassword }}</code> are Helm syntax, not YAML, and parsing them produces nonsense.</p>
+
+    <p style="margin-top:28px"><a class="more" href="../index.html">Open the converter →</a> · <a class="more" href="../guide/index.html">Read the guide →</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <span class="brand small">BootEnv</span>
+      <p>Spring Boot configuration, converted the way Spring reads it.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="../index.html">Tool</a>
+      <a href="../guide/index.html">Guide</a>
+      <a href="../about/index.html">About</a>
+      <a href="../privacy/index.html">Privacy</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

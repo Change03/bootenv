@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot environment variables: naming rules, profiles, Docker and Kubernetes — BootEnv</title>
+<meta name="description" content="How Spring Boot turns application.yml into environment variables: the dash rule, list indexes, profile documents, Docker Compose quoting, Kubernetes ConfigMaps and Secrets, and the precedence order that decides which value wins.">
+<link rel="canonical" href="https://change03.github.io/bootenv/guide/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Spring Boot environment variables: the complete guide">
+<meta property="og:description" content="The naming rules Spring Boot really applies, with the traps: dashes, list indexes, profiles, Docker quoting and Kubernetes Secrets.">
+<meta property="og:image" content="https://change03.github.io/bootenv/assets/og.png">
+<meta property="og:url" content="https://change03.github.io/bootenv/guide/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Spring Boot environment variables: naming rules, profiles, Docker and Kubernetes","description":"How Spring Boot converts application.yml properties into environment variable names, and how to use them in Docker and Kubernetes.","author":{"@type":"Organization","name":"BootEnv"},"publisher":{"@type":"Organization","name":"BootEnv"},"mainEntityOfPage":"https://change03.github.io/bootenv/guide/"}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="BootEnv home">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1d4ed8"/><path d="M8 7.5 4.8 12 8 16.5M16 7.5 19.2 12 16 16.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>BootEnv</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Tool</a>
+      <a href="index.html" aria-current="page">Guide</a>
+      <a href="../faq/index.html">FAQ</a>
+      <a href="../about/index.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <article class="doc">
+    <p class="eyebrow">Guide · 12 minute read</p>
+    <h1>From <code>application.yml</code> to environment variables</h1>
+    <p class="lede">Everything that decides whether a variable name actually overrides the value in your file: the naming rule, the dash trap, list indexes, profiles, Docker quoting, Kubernetes Secrets and the precedence order. Every example is the behaviour of Spring Boot in a container, not a guess.</p>
+
+    <nav class="toc" aria-label="Contents">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#why">Why move configuration into the environment</a></li>
+        <li><a href="#rule">The naming rule</a></li>
+        <li><a href="#dashes">The dash trap</a></li>
+        <li><a href="#lists">Lists and indexes</a></li>
+        <li><a href="#maps">Map keys and JSON</a></li>
+        <li><a href="#profiles">Profiles and multi-document files</a></li>
+        <li><a href="#precedence">What wins</a></li>
+        <li><a href="#docker">Docker and Compose</a></li>
+        <li><a href="#kubernetes">Kubernetes</a></li>
+        <li><a href="#values">Values that break</a></li>
+        <li><a href="#migrate">A migration you can repeat</a></li>
+        <li><a href="#limits">What this does not cover</a></li>
+      </ol>
+    </nav>
+
+    <h2 id="why">Why move configuration into the environment</h2>
+    <p>A Spring Boot jar contains <code>application.yml</code>, and that file is a fine default. The problem starts when the same jar has to run in three places with three different databases. Building a jar per environment means the artifact you tested is not the artifact you ship, and a password that lives in the repository is a password that lives in every clone, every CI log and every copy someone made of the repo.</p>
+    <p>Environment variables fix both: one immutable image, and values that are supplied by the platform that runs it. Docker Compose, Kubernetes, systemd, ECS, Cloud Run and a plain <code>docker run</code> can all set them, and Spring Boot reads them without any extra dependency.</p>
+
+    <h2 id="rule">The naming rule</h2>
+    <p>Take the full property path, then:</p>
+    <ol>
+      <li>Replace every dot with an underscore.</li>
+      <li>Remove every dash — do not replace it.</li>
+      <li>Convert the whole name to upper case.</li>
+      <li>For a list element, put the index between underscores.</li>
+    </ol>
+    <p>That is the whole rule, and it produces these names:</p>
+    <table>
+      <thead><tr><th>Property in <code>application.yml</code></th><th>Environment variable</th></tr></thead>
+      <tbody>
+        <tr><td><code>spring.application.name</code></td><td><code>SPRING_APPLICATION_NAME</code></td></tr>
+        <tr><td><code>server.port</code></td><td><code>SERVER_PORT</code></td></tr>
+        <tr><td><code>spring.datasource.url</code></td><td><code>SPRING_DATASOURCE_URL</code></td></tr>
+        <tr><td><code>spring.jpa.hibernate.ddl-auto</code></td><td><code>SPRING_JPA_HIBERNATE_DDLAUTO</code></td></tr>
+        <tr><td><code>spring.datasource.hikari.maximum-pool-size</code></td><td><code>SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE</code></td></tr>
+        <tr><td><code>spring.kafka.bootstrap-servers[0]</code></td><td><code>SPRING_KAFKA_BOOTSTRAPSERVERS_0</code></td></tr>
+        <tr><td><code>logging.level.com.example.orders</code></td><td><code>LOGGING_LEVEL_COM_EXAMPLE_ORDERS</code></td></tr>
+        <tr><td><code>spring.security.oauth2.client.registration.github.client-secret</code></td><td><code>SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_GITHUB_CLIENTSECRET</code></td></tr>
+      </tbody>
+    </table>
+    <p>Read the fourth row again: <code>ddl-auto</code> becomes <code>DDLAUTO</code>, not <code>DDL_AUTO</code>. That single character is where most hand-written and generated variable names go wrong.</p>
+
+    <h2 id="dashes">The dash trap</h2>
+    <p>An environment variable name cannot contain a dash, so a converter has two choices: drop it or turn it into an underscore. Dropping it is what Spring documents. Turning it into an underscore produces a name that frequently appears to work, which is worse than one that fails loudly:</p>
+    <pre><code># The documented name
+SPRING_JPA_HIBERNATE_DDLAUTO=validate
+
+# Common, and accepted only through a fallback
+SPRING_JPA_HIBERNATE_DDL_AUTO=validate</code></pre>
+    <p>Both are picked up for a property looked up by name, because Spring retries the requested property with dots and dashes rewritten when a plain environment source misses. The fallback stops being reliable exactly where it is hardest to debug: <strong>map keys</strong>. When Spring binds a <code>Map</code> from environment variables, the key is derived from the variable name itself — underscores become dots and the name is lower-cased. A registration named <code>my-client</code> in your file, written as <code>..._MY_CLIENT_...</code>, arrives as the key <code>my.client</code>, and the OAuth2 client that was supposed to exist quietly does not.</p>
+    <p>The safe habit is to emit the documented name everywhere and keep the underscore spelling only for reading old configurations. The tool on the home page does that, and its checker tab tells you when a name you already have is a fallback spelling.</p>
+
+    <h2 id="lists">Lists and indexes</h2>
+    <p>A YAML list becomes numbered variables:</p>
+    <pre><code>spring:
+  kafka:
+    bootstrap-servers:
+      - kafka-0:9092
+      - kafka-1:9092</code></pre>
+    <pre><code>SPRING_KAFKA_BOOTSTRAPSERVERS_0=kafka-0:9092
+SPRING_KAFKA_BOOTSTRAPSERVERS_1=kafka-1:9092</code></pre>
+    <p>A list is bound from the highest-priority source that defines it, and it is replaced, not merged. If your file has two brokers and you set only <code>..._0</code>, the application ends up with a one-element list — it does not change the first broker. Either set every index or none.</p>
+    <p>Lists of objects follow the same pattern: <code>app.clients[0].url</code> is <code>APP_CLIENTS_0_URL</code>, and <code>app.clients[0]</code> is another object with its own keys. Because the index is part of the name, adding an element is a change to the environment configuration, not just to the file.</p>
+
+    <h2 id="maps">Map keys and JSON</h2>
+    <p>Most configurations translate cleanly. The exception is a key that is itself data, such as an OAuth2 client registration name or a tenant identifier, and any key that contains an underscore. There the environment has less information than YAML: a variable name carries no dots, so Spring has to invent them, and it lower-cases what it finds.</p>
+    <p>For those few properties, <code>SPRING_APPLICATION_JSON</code> is the tool that keeps the original names:</p>
+    <pre><code>SPRING_APPLICATION_JSON={"spring":{"security":{"oauth2":{"client":{"registration":{
+  "my-client":{"client-id":"abc","client-secret":"def"}}}}}}}</code></pre>
+    <p>It is one variable holding a JSON document, it ranks above ordinary environment variables, and it is the one place where a key with a dash or an upper-case letter survives exactly as written. Keep it for the exceptions: a JSON blob is hard to review in a deployment diff, and a syntax error takes the whole document with it.</p>
+
+    <h2 id="profiles">Profiles and multi-document files</h2>
+    <p>Spring Boot 2.4 and later read a YAML file as a sequence of documents. A document with an activation marker applies only when that profile is active; a document without one is the base and always applies.</p>
+    <pre><code>spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orders
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: jdbc:postgresql://orders-db:5432/orders</code></pre>
+    <p>The profile document is merged on top of the base one, key by key. Turning that file into variables for production therefore means: take the base document, apply the <code>prod</code> document over it, then convert. The <code>spring.config.activate.on-profile</code> key itself is not a setting, so it does not become a variable.</p>
+    <p>The active profile is set in the environment with <code>SPRING_PROFILES_ACTIVE=prod</code>. Profile-specific files (<code>application-prod.yml</code>) work the same way and follow the same naming rule; if you keep several files, convert each one and let the profile choice happen at runtime instead of baking one profile's values into the image.</p>
+
+    <h2 id="precedence">What wins</h2>
+    <p>When the same property is defined in several places, Spring uses the first source in this list that has it, highest priority first:</p>
+    <ol>
+      <li>Command line arguments (<code>--server.port=9090</code>)</li>
+      <li><code>SPRING_APPLICATION_JSON</code></li>
+      <li>Java system properties (<code>-Dserver.port=9090</code>)</li>
+      <li>Operating system environment variables</li>
+      <li>Profile-specific <code>application-{profile}</code> files outside the jar, then inside it</li>
+      <li><code>application.yml</code> / <code>application.properties</code> outside the jar, then inside it</li>
+      <li><code>@PropertySource</code></li>
+      <li>Defaults set in code</li>
+    </ol>
+    <p>Two consequences matter in practice. Environment variables beat anything packaged in the jar, so a value that will not change is usually a sign of a typo in the variable name — Spring does not complain about a property nobody reads. And a command line argument beats the environment, which is why a debug flag passed to <code>docker run</code> can quietly override what the platform set.</p>
+
+    <h2 id="docker">Docker and Compose</h2>
+    <p>There are three different things people mean by "the env file", and mixing them up is the usual reason a container starts with default settings.</p>
+    <ul>
+      <li><strong><code>environment:</code> in <code>compose.yaml</code></strong> sets variables on the container directly, and <code>${VAR}</code> inside those values is interpolated by Compose from your shell and from the project's <code>.env</code> file.</li>
+      <li><strong><code>env_file:</code></strong> names a file that Compose reads and passes to the container. Several files are allowed; later ones win. This is the right place for the output of this tool.</li>
+      <li><strong><code>docker run --env-file</code></strong> reads the file itself and keeps quotes as part of the value. A line written for Compose, <code>PASSWORD='a b'</code>, arrives with the quotes in it.</li>
+    </ul>
+    <pre><code>services:
+  orders:
+    image: registry.example.com/orders:1.4.2
+    env_file:
+      - order-service.env
+    ports:
+      - "8080:8080"</code></pre>
+    <p>Quoting rules differ by consumer, which is why the tool lets you choose. Unquoted values are easiest to read; values with spaces, quotes, <code>#</code>, <code>$</code> or a backslash need quotes; and Compose treats single quotes literally while double quotes allow escapes. A <code>$</code> in a Compose value is interpolation — write <code>$$</code> for a literal dollar sign, or the variable disappears at parse time.</p>
+    <p>Passwords should not be build arguments. A build argument can be recorded in the image history or leak into a layer, so anyone who can pull the image can read it. Runtime environment or a mounted secret file are the two options that do not leave a copy behind.</p>
+
+    <h2 id="kubernetes">Kubernetes</h2>
+    <p>In Kubernetes the variables come from a ConfigMap for ordinary settings and a Secret for credentials. Both can be consumed one by one with <code>env</code> + <code>valueFrom</code>, or all at once with <code>envFrom</code>:</p>
+    <pre><code>env:
+  - name: SPRING_DATASOURCE_URL
+    value: "jdbc:postgresql://orders-db:5432/orders"
+  - name: SPRING_DATASOURCE_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: orders-secrets
+        key: SPRING_DATASOURCE_PASSWORD</code></pre>
+    <p>Values in a manifest are strings, always. An unquoted <code>8080</code> is an integer to YAML and the API server rejects the object, and an unquoted <code>false</code> becomes a boolean. Quote every value, as the tool does.</p>
+    <p>Kubernetes expands <code>$(NAME)</code> inside a value using variables declared earlier in the same container, and <code>$$</code> escapes a literal dollar. That matters for JDBC URLs and for passwords that contain <code>$</code>.</p>
+    <p>A Secret is base64, not encryption. Anyone who can read the object, or the etcd backup, can read the value. <code>stringData</code> is a convenience that lets you write plain text and have the API server encode it; the stored object is still only encoded. For real protection, keep secrets out of the manifest entirely with an external secret manager, or encrypt them before they reach the cluster.</p>
+    <p>A complete Deployment, ConfigMap and Secret, with the failure modes, is in <a href="../kubernetes-configmap/index.html">the Kubernetes example</a>.</p>
+    <p>Two operational facts finish the picture: a ConfigMap or Secret change does <strong>not</strong> restart your pods, so a new value is picked up on the next start; and a single object is capped at 1 MiB. For large configuration, mount the ConfigMap as files and import them with <code>spring.config.import=optional:configtree:/etc/config/</code>.</p>
+
+    <h2 id="values">Values that break</h2>
+    <table>
+      <thead><tr><th>Value</th><th>What happens</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td><code>a b</code> (spaces)</td><td>Unquoted, only the first word survives in some shells</td><td>Quote it in the env file</td></tr>
+        <tr><td><code>pa$$word</code></td><td>Compose interpolates <code>$</code> and the value changes</td><td>Write <code>$$</code> or quote for the consumer you use</td></tr>
+        <tr><td><code>#secret</code></td><td>Everything after <code>#</code> is a comment in many dotenv readers</td><td>Quote it</td></tr>
+        <tr><td><code>0755</code></td><td>Some YAML readers see an octal number</td><td>Keep it a quoted string</td></tr>
+        <tr><td><code>on</code>, <code>yes</code>, <code>off</code></td><td>Read as booleans by YAML 1.1 tools</td><td>Quote it; Spring binds booleans from <code>true</code>/<code>false</code></td></tr>
+        <tr><td>empty</td><td>An empty variable is not the same as an unset one for every property</td><td>Delete the line if you mean "unset"</td></tr>
+      </tbody>
+    </table>
+    <p>For a list of plain strings, a comma-separated value (<code>APP_HOSTS=a,b,c</code>) converts to a list when the property is bound through <code>@ConfigurationProperties</code>. It does not carry you far: you cannot express an empty list, and a value that contains a comma becomes two elements.</p>
+
+    <h2 id="migrate">A migration you can repeat</h2>
+    <ol>
+      <li><strong>Start from the file you have.</strong> Paste it into the <a href="../index.html">tool</a> and pick the profile you are deploying.</li>
+      <li><strong>Read the warnings.</strong> Empty sections, keys with underscores, keys that cannot be expressed as a variable — each one needs a decision, not a silent copy.</li>
+      <li><strong>Split the output.</strong> Ordinary settings go to a ConfigMap or an env file; anything marked as a secret goes to a Secret, a secret manager or the platform's secret store.</li>
+      <li><strong>Set the profile.</strong> <code>SPRING_PROFILES_ACTIVE</code> belongs in the environment too, or the profile document you merged will not be applied at runtime.</li>
+      <li><strong>Commit placeholders.</strong> The "prod yml" output keeps the structure and replaces values with <code>${NAME}</code>, so the shape of the configuration stays reviewable without the secrets.</li>
+      <li><strong>Keep the original as a default.</strong> Local runs and tests still want a working <code>application.yml</code>; there is no reason to delete it.</li>
+    </ol>
+    <p>To check that the value arrived, expose the actuator <code>env</code> and <code>configprops</code> endpoints in a non-production environment (<code>management.endpoints.web.exposure.include=env,configprops</code>). <code>/actuator/env</code> lists each property with the source it came from, and values are masked by default, so it answers "did my variable win" without printing the password. In production, log the settings that are safe to log and nothing else.</p>
+
+    <h2 id="limits">What this does not cover</h2>
+    <ul>
+      <li><strong>Property names are not checked.</strong> Spring ignores a property nobody binds, so <code>SPRING_DATASOURCE_URLL</code> starts a service with the old URL and no error. Compare the names against the file, which is what the checker tab does.</li>
+      <li><strong>Helm and Kustomize templating.</strong> Convert the rendered output, not the template with <code>{{ .Values }}</code> in it.</li>
+      <li><strong>Spring Cloud Config, Vault and Consul.</strong> Those are separate property sources with their own precedence, above or below the environment depending on how they are wired.</li>
+      <li><strong>Anything that is not a property.</strong> JVM flags (<code>JAVA_TOOL_OPTIONS</code>), build arguments and image labels are different mechanisms that happen to look similar.</li>
+    </ul>
+
+    <p style="margin-top:28px"><a class="more" href="../index.html">Open the converter →</a> · <a class="more" href="../faq/index.html">Read the FAQ →</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <span class="brand small">BootEnv</span>
+      <p>Spring Boot configuration, converted the way Spring reads it.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="../index.html">Tool</a>
+      <a href="../faq/index.html">FAQ</a>
+      <a href="../about/index.html">About</a>
+      <a href="../privacy/index.html">Privacy</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

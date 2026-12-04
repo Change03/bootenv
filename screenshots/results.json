@@ -1,0 +1,167 @@
+{
+  "results": [
+    {
+      "name": "dash rule in .env output",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "list indexes in output",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "relaxed binding path name",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "variable count shown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "download produces app.env",
+      "ok": true,
+      "detail": "app.env"
+    },
+    {
+      "name": "profile document overrides base value",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "compose tab renders YAML",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "kubernetes tab splits the secret",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "kubernetes values are strings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "prod yml tab uses placeholders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "json tab is valid JSON",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "json tab is nested, not flat keys",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "secret toggle builds plain values",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "properties input converted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "properties input labelled",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checker marks the fallback spelling",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checker maps an exact name",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "checker reports unmatched names",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "yaml error is shown with a line",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "input survives a reload",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "dropped file is loaded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "sample button works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no horizontal scroll on mobile",
+      "ok": true,
+      "detail": "{\"scrollWidth\":390,\"innerWidth\":390}"
+    },
+    {
+      "name": "tabs work on mobile",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "guide page loads",
+      "ok": true,
+      "detail": "Spring Boot environment variables: naming rules, profiles, Docker and Kubernetes — BootEnv"
+    },
+    {
+      "name": "faq page loads",
+      "ok": true,
+      "detail": "Spring Boot environment variables — frequently asked questions — BootEnv"
+    },
+    {
+      "name": "about page loads",
+      "ok": true,
+      "detail": "About BootEnv — a free Spring Boot config converter"
+    },
+    {
+      "name": "privacy page loads",
+      "ok": true,
+      "detail": "Privacy policy — BootEnv"
+    },
+    {
+      "name": "kubernetes-configmap page loads",
+      "ok": true,
+      "detail": "Spring Boot on Kubernetes: ConfigMap and Secret example that works — BootEnv"
+    },
+    {
+      "name": "no external network requests",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no uncaught page errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no console errors or warnings",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "requests": 12
+}

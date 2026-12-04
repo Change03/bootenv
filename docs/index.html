@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot environment variables from application.yml — BootEnv</title>
+<meta name="description" content="Paste application.yml or application.properties and get the environment variables Spring Boot actually reads, as a .env file, docker-compose block and Kubernetes ConfigMap/Secret. Runs in your browser.">
+<link rel="canonical" href="https://change03.github.io/bootenv/">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BootEnv">
+<meta property="og:title" content="Spring Boot environment variables from application.yml">
+<meta property="og:description" content="Turn application.yml or .properties into .env, docker-compose and Kubernetes env values that Spring's relaxed binding actually reads. 100% in your browser.">
+<meta property="og:image" content="https://change03.github.io/bootenv/assets/og.png">
+<meta property="og:url" content="https://change03.github.io/bootenv/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Spring Boot environment variables from application.yml">
+<meta name="twitter:description" content=".env, docker-compose and Kubernetes env values from application.yml — with the dash rule, lists and profiles handled correctly.">
+<meta name="twitter:image" content="https://change03.github.io/bootenv/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"BootEnv","url":"https://change03.github.io/bootenv/","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","description":"Convert Spring Boot application.yml or application.properties into environment variables for Docker and Kubernetes, following Spring's relaxed binding rules.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["application.yml and .properties input","Spring relaxed binding names","docker-compose and .env output","Kubernetes env, ConfigMap and Secret output","Profile merging","Environment variable checker"]}
+</script>
+</head>
+<body>
+<a class="skip" href="#tool">Skip to the tool</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="BootEnv home">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1d4ed8"/><path d="M8 7.5 4.8 12 8 16.5M16 7.5 19.2 12 16 16.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>BootEnv</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="index.html" aria-current="page">Tool</a>
+      <a href="guide/index.html">Guide</a>
+      <a href="faq/index.html">FAQ</a>
+      <a href="about/index.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="eyebrow">Free · no sign-up · runs offline after the first load</p>
+    <h1>Spring Boot environment variables from <code>application.yml</code></h1>
+    <p class="lede">Paste your config and get the variable names Spring Boot really reads — as a <code>.env</code> file, a docker-compose block and a Kubernetes ConfigMap and Secret. The dash rule, list indexes and profile documents are handled the way Spring handles them.</p>
+  </section>
+
+  <section class="wrap" id="tool">
+    <div class="workbench">
+      <div class="mode-switch" role="tablist" aria-label="Mode">
+        <button class="mode-btn is-active" id="mode-generate" role="tab" aria-selected="true" aria-controls="panel-generate" data-mode="generate">Generate variables</button>
+        <button class="mode-btn" id="mode-check" role="tab" aria-selected="false" aria-controls="panel-check" data-mode="check">Check my variable names</button>
+      </div>
+
+      <div class="panel" id="panel-generate" role="tabpanel" aria-labelledby="mode-generate">
+        <div class="controls">
+          <label class="field">
+            <span>Input format</span>
+            <select id="format">
+              <option value="auto">Auto</option>
+              <option value="yaml">YAML</option>
+              <option value="properties">Properties</option>
+            </select>
+          </label>
+          <label class="field" id="profile-field">
+            <span>Profile</span>
+            <select id="profile"><option value="">Base only</option></select>
+          </label>
+          <label class="field">
+            <span>Quoting</span>
+            <select id="quote">
+              <option value="minimal">When needed</option>
+              <option value="always">Always</option>
+              <option value="none">Never</option>
+            </select>
+          </label>
+          <div class="field toggles">
+            <label class="check"><input type="checkbox" id="mark-secrets" checked> <span>Mark secrets</span></label>
+            <label class="check"><input type="checkbox" id="split-secrets" checked> <span>Secret in K8s</span></label>
+          </div>
+          <div class="field buttons">
+            <button class="btn ghost" type="button" id="load-sample">Load sample</button>
+            <button class="btn ghost" type="button" id="clear">Clear</button>
+          </div>
+        </div>
+
+        <div class="panes">
+          <div class="pane">
+            <div class="pane-head">
+              <span class="pane-title" id="input-name">application.yml</span>
+              <span class="pane-meta" id="input-meta"></span>
+            </div>
+            <textarea id="input" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Spring Boot configuration input" placeholder="spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orders
+    password: ${DB_PASSWORD}
+server:
+  port: 8080"></textarea>
+          </div>
+
+          <div class="pane">
+            <div class="pane-head">
+              <div class="tabs" role="tablist" aria-label="Output format">
+                <button class="tab is-active" role="tab" aria-selected="true" data-tab="env">.env</button>
+                <button class="tab" role="tab" aria-selected="false" data-tab="compose">compose</button>
+                <button class="tab" role="tab" aria-selected="false" data-tab="k8s">kubernetes</button>
+                <button class="tab" role="tab" aria-selected="false" data-tab="prod">prod yml</button>
+                <button class="tab" role="tab" aria-selected="false" data-tab="json">JSON</button>
+              </div>
+              <div class="pane-actions">
+                <button class="btn small" type="button" id="copy">Copy</button>
+                <button class="btn small ghost" type="button" id="download">Download</button>
+              </div>
+            </div>
+            <pre class="output" id="output" tabindex="0"><code id="output-code">Your variables appear here as you type.</code></pre>
+          </div>
+        </div>
+
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <div class="warnings" id="warnings" hidden>
+          <h2 class="warnings-title">Checks</h2>
+          <ul id="warning-list"></ul>
+        </div>
+      </div>
+
+      <div class="panel with-pad" id="panel-check" role="tabpanel" aria-labelledby="mode-check" hidden>
+        <p class="panel-lede">Paste the variables you already have — from a Dockerfile, a compose file, a Kubernetes manifest or <code>env | grep SPRING</code>. Each one is matched against the configuration above, so you can see which property it sets, which names only work through Spring's fallback, and which ones set nothing at all.</p>
+        <textarea id="check-input" class="check-input" spellcheck="false" aria-label="Environment variables to check" placeholder="SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/orders
+SPRING_JPA_HIBERNATE_DDL_AUTO=validate
+SERVER_PORT=8080"></textarea>
+        <div id="check-result" class="check-result" aria-live="polite"></div>
+      </div>
+    </div>
+    <p class="privacy-note">Your configuration stays in this tab. Nothing is uploaded, and there is no analytics script on this page.</p>
+  </section>
+
+  <section class="wrap section">
+    <h2>What this tool gets right</h2>
+    <div class="cards">
+      <article class="card">
+        <h3>Dashes are removed, not replaced</h3>
+        <p><code>spring.jpa.hibernate.ddl-auto</code> becomes <code>SPRING_JPA_HIBERNATE_DDLAUTO</code>. Most converters write <code>DDL_AUTO</code>, which Spring only accepts through a fallback that does not cover map keys.</p>
+      </article>
+      <article class="card">
+        <h3>Lists keep their index</h3>
+        <p><code>spring.kafka.bootstrap-servers[0]</code> becomes <code>SPRING_KAFKA_BOOTSTRAPSERVERS_0</code>, and the tool warns you that a list is replaced as a whole — setting one index alone truncates it.</p>
+      </article>
+      <article class="card">
+        <h3>Profiles are merged, not guessed</h3>
+        <p>Multi-document files with <code>---</code> are read the way Spring reads them: the base document first, then the profile document you pick on top of it.</p>
+      </article>
+      <article class="card">
+        <h3>Secrets land in a Secret</h3>
+        <p>Keys that look like passwords, tokens or credentials are split into a Kubernetes Secret with <code>secretKeyRef</code> entries instead of being pasted into a ConfigMap.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="prose">
+    <h2>How the conversion works</h2>
+    <p>Spring Boot reads configuration from many sources, and environment variables sit above the packaged <code>application.yml</code>. To move a setting out of the file, you take its full property path and rewrite it for the environment: dots become underscores, dashes disappear, everything is upper case, and a list index becomes <code>_0</code>, <code>_1</code> and so on. A YAML key keeps its nesting, so <code>spring.datasource.hikari.maximum-pool-size</code> is one name and three levels of YAML.</p>
+    <p>Two details trip people up. The first is the dash: a conversion that turns <code>-</code> into <code>_</code> gives a name that happens to work for simple properties because Spring tries the underscore spelling as a fallback, but it is not the documented name and it breaks for map keys such as OAuth2 client registrations. The second is the list: Spring binds a list from the highest-priority source that defines it, so if you set only <code>..._0</code>, the list has one element rather than a changed first element.</p>
+    <p><a class="more" href="guide/index.html">Read the full guide: naming rules, profiles, Docker and Kubernetes →</a></p>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="prose">
+    <h2>Where the output goes</h2>
+    <ul class="where">
+      <li><strong>.env</strong> — read by Compose's <code>env_file</code>, by Docker's <code>--env-file</code> (quotes stay literal there, so check the quoting option) and by most CI systems.</li>
+      <li><strong>compose</strong> — an <code>environment:</code> block under a service, with values quoted for YAML.</li>
+      <li><strong>kubernetes</strong> — an <code>env:</code> list for a container, plus a Secret manifest when secrets were found. <a href="kubernetes-configmap/index.html">See a complete Deployment example →</a></li>
+      <li><strong>prod yml</strong> — the same configuration with every value replaced by <code>${VARIABLE}</code>, which is what you commit when the real values live in the environment.</li>
+    </ul>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <h2>Questions people ask first</h2>
+    <dl class="qa">
+      <dt>Is my configuration sent anywhere?</dt>
+      <dd>No. Parsing and conversion run in JavaScript in this tab. There is no request when you type, and you can check that in your browser's network panel.</dd>
+      <dt>Why not just use <code>SPRING_APPLICATION_JSON</code> for everything?</dt>
+      <dd>It works and it keeps awkward keys intact, but a single JSON string is harder to review and to set per environment than named variables. Use it for the few keys env var names cannot express.</dd>
+      <dt>Does the output replace my <code>application.yml</code>?</dt>
+      <dd>No. Keep the file as the default for local runs and tests, and override the values that differ per environment.</dd>
+    </dl>
+    <p><a class="more" href="faq/index.html">All questions →</a></p>
+  </section>
+
+  <section class="wrap">
+    <div class="cta">
+      <h2>Before you paste a real config</h2>
+      <p>Production files often contain a database password that someone meant to rotate. The tool never sends your input anywhere, but the output can: a downloaded Secret manifest is plain text until the API server encodes it. Treat both like the secret they contain.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <span class="brand small">BootEnv</span>
+      <p>Spring Boot configuration, converted the way Spring reads it.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="guide/index.html">Guide</a>
+      <a href="faq/index.html">FAQ</a>
+      <a href="about/index.html">About</a>
+      <a href="privacy/index.html">Privacy</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- Ad slot: enable only after an AdSense account is approved.
+<aside class="ad-slot" aria-label="Advertisement">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="0000000000" data-ad-format="auto" data-full-width-responsive="true"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</aside>
+-->
+
+<script src="assets/js-yaml.min.js"></script>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

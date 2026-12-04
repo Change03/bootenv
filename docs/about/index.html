@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About BootEnv — a free Spring Boot config converter</title>
+<meta name="description" content="BootEnv is a free, single-purpose tool that converts Spring Boot application.yml and application.properties into environment variables, Docker Compose and Kubernetes values. It runs entirely in the browser.">
+<link rel="canonical" href="https://change03.github.io/bootenv/about/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="About BootEnv">
+<meta property="og:description" content="Why this tool exists, how it works, and how to report a problem.">
+<meta property="og:image" content="https://change03.github.io/bootenv/assets/og.png">
+<meta property="og:url" content="https://change03.github.io/bootenv/about/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="BootEnv home">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1d4ed8"/><path d="M8 7.5 4.8 12 8 16.5M16 7.5 19.2 12 16 16.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>BootEnv</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Tool</a>
+      <a href="../guide/index.html">Guide</a>
+      <a href="../faq/index.html">FAQ</a>
+      <a href="index.html" aria-current="page">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <article class="doc">
+    <p class="eyebrow">About</p>
+    <h1>A small tool for one specific afternoon</h1>
+    <p class="lede">You are moving a Spring Boot service into a container, and the values that used to sit in <code>application.yml</code> now have to arrive as environment variables. Getting fifty names right by hand is the kind of task that is easy to do and easier to get wrong.</p>
+
+    <h2>What it does</h2>
+    <p>BootEnv reads a Spring Boot configuration file and produces the four things you usually need next: a <code>.env</code> file, a Docker Compose <code>environment</code> block, a Kubernetes <code>env</code> list with a Secret for credentials, and a copy of the same file with every value replaced by <code>${PLACEHOLDER}</code>. It also checks names you already have, so you can see which ones resolve to a property, which ones only work through Spring's fallback, and which ones set nothing.</p>
+    <p>The conversion follows Spring's own rules — dots to underscores, dashes removed, upper case, list indexes kept — because the approximate version of that rule produces names that work in development and fail in a way that is hard to find later. The <a href="../guide/index.html">guide</a> explains each step and where the approximations break.</p>
+
+    <h2>How it works</h2>
+    <p>The whole tool is a static page. Parsing uses <a href="https://github.com/nodeca/js-yaml" rel="nofollow">js-yaml</a> in your browser, the conversion is plain JavaScript, and there is no server that receives your file. That matters here more than usual: configuration files tend to contain database passwords, internal hostnames and tokens. Nothing is uploaded, and there is no analytics script on the site.</p>
+    <p>Your last input is kept in this browser's local storage so that reloading does not lose your work. It does not leave the device, and clearing site data removes it.</p>
+
+    <h2>Who makes it</h2>
+    <p>BootEnv is built and maintained by an independent developer (<a href="https://github.com/Change03" rel="nofollow">github.com/Change03</a>) as a free tool. It is not affiliated with, endorsed by, or sponsored by Broadcom, VMware, the Spring team or Amazon Web Services. Spring and Spring Boot are trademarks of their respective owners, and the tool simply implements the naming rules those projects document.</p>
+
+    <h2>Reporting a problem</h2>
+    <p>If a conversion is wrong, the useful report is the smallest input that shows it and the output you expected. Open an issue in the repository: <a href="https://github.com/Change03/bootenv/issues" rel="nofollow">github.com/Change03/bootenv/issues</a>. Please do not paste production passwords — a configuration with fake values shows the behaviour just as well.</p>
+
+    <h2>What it will not do</h2>
+    <p>It does not validate that a property exists in your version of Spring Boot, it does not render Helm templates, and it does not store, sync or share anything. It is a converter with a checker, not a configuration management system.</p>
+
+    <p style="margin-top:28px"><a class="more" href="../index.html">Open the converter →</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <span class="brand small">BootEnv</span>
+      <p>Spring Boot configuration, converted the way Spring reads it.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="../index.html">Tool</a>
+      <a href="../guide/index.html">Guide</a>
+      <a href="../faq/index.html">FAQ</a>
+      <a href="../privacy/index.html">Privacy</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

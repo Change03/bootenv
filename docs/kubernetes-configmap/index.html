@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring Boot on Kubernetes: ConfigMap and Secret example that works — BootEnv</title>
+<meta name="description" content="A complete, runnable example of a Spring Boot service on Kubernetes: application.yml, a ConfigMap, a Secret, the Deployment that consumes them, and the reasons it silently keeps the old value.">
+<link rel="canonical" href="https://change03.github.io/bootenv/kubernetes-configmap/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Spring Boot on Kubernetes: a ConfigMap and Secret example">
+<meta property="og:description" content="The manifests, the naming rules behind them, and the failure modes that do not raise an error.">
+<meta property="og:image" content="https://change03.github.io/bootenv/assets/og.png">
+<meta property="og:url" content="https://change03.github.io/bootenv/kubernetes-configmap/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"TechArticle","headline":"Spring Boot on Kubernetes: ConfigMap and Secret example","description":"A complete example of moving Spring Boot configuration into a ConfigMap and Secret, with the naming rules and the silent failure modes.","author":{"@type":"Organization","name":"BootEnv"},"publisher":{"@type":"Organization","name":"BootEnv"},"mainEntityOfPage":"https://change03.github.io/bootenv/kubernetes-configmap/"}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../index.html" aria-label="BootEnv home">
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="#1d4ed8"/><path d="M8 7.5 4.8 12 8 16.5M16 7.5 19.2 12 16 16.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>BootEnv</span>
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="../index.html">Tool</a>
+      <a href="../guide/index.html">Guide</a>
+      <a href="../faq/index.html">FAQ</a>
+      <a href="../about/index.html">About</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <article class="doc">
+    <p class="eyebrow">Example · 7 minute read</p>
+    <h1>Spring Boot on Kubernetes: a ConfigMap and Secret example</h1>
+    <p class="lede">One working set of manifests, then the part that is hard to debug: the deployment that starts cleanly and quietly uses the value from the jar instead of the one you just set.</p>
+
+    <h2>What belongs where</h2>
+    <table>
+      <thead><tr><th>Thing</th><th>Where it goes</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Ports, URLs, timeouts, feature flags</td><td>ConfigMap, as environment variables</td><td>Readable in <code>kubectl describe</code>, no build needed to change</td></tr>
+        <tr><td>Passwords, tokens, private keys</td><td>Secret (or an external secret manager)</td><td>Separate RBAC, separate audit trail</td></tr>
+        <tr><td>Large configuration, certificates</td><td>ConfigMap or Secret mounted as files</td><td>1 MiB object limit, and files can be updated by kubelet</td></tr>
+        <tr><td>The default for local runs</td><td><code>application.yml</code> in the image</td><td>Tests and laptops still need to start</td></tr>
+      </tbody>
+    </table>
+
+    <h2>The application side</h2>
+    <p>Keep the file as the shape of the configuration, with placeholders where the environment decides the value:</p>
+    <pre><code>spring:
+  application:
+    name: orders
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/orders}
+    username: ${SPRING_DATASOURCE_USERNAME:orders}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+server:
+  port: ${SERVER_PORT:8080}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info</code></pre>
+    <p>The <code>${NAME:default}</code> form is what makes one image usable everywhere: in a cluster the variable is set, on a laptop the default applies. The names in the placeholders are exactly the names the platform has to set — the <a href="../index.html">converter</a> produces them from this file, and the checker tab confirms a name you already wrote.</p>
+
+    <h2>The ConfigMap</h2>
+    <pre><code>apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-config
+  namespace: shop
+data:
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://orders-db:5432/orders"
+  SPRING_DATASOURCE_USERNAME: "orders"
+  SPRING_JPA_HIBERNATE_DDLAUTO: "validate"
+  SERVER_PORT: "8080"
+  SPRING_PROFILES_ACTIVE: "prod"</code></pre>
+    <p>Every value is a string, including the port. An unquoted <code>8080</code> is an integer to YAML, and the API server rejects the ConfigMap; an unquoted <code>false</code> becomes a boolean and the same thing happens. Note the fourth line: <code>ddl-auto</code> arrives as <code>DDLAUTO</code>, without the underscore.</p>
+
+    <h2>The Secret</h2>
+    <pre><code>apiVersion: v1
+kind: Secret
+metadata:
+  name: orders-secrets
+  namespace: shop
+type: Opaque
+stringData:
+  SPRING_DATASOURCE_PASSWORD: "change-me"</code></pre>
+    <p><code>stringData</code> takes plain text and the API server base64-encodes it into <code>data</code>. That is an encoding, not encryption: anyone who can read the object can read the password. In a real cluster the value comes from a sealed secret, an external secret operator or your cloud's secret store, and the manifest in Git holds only a reference.</p>
+
+    <h2>The Deployment</h2>
+    <pre><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders
+  namespace: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orders
+  template:
+    metadata:
+      labels:
+        app: orders
+    spec:
+      containers:
+        - name: orders
+          image: registry.example.com/orders:1.4.2
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: orders-config
+            - secretRef:
+                name: orders-secrets
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 20
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 40
+          resources:
+            requests:
+              cpu: 200m
+              memory: 384Mi
+            limits:
+              memory: 768Mi</code></pre>
+    <p><code>envFrom</code> is the short version: every key in both objects becomes an environment variable. It is also where surprises come from — keys are injected as-is, a key can collide between the two objects, and it gives you no place to document that a value is a secret. When a variable matters, list it explicitly:</p>
+    <pre><code>          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://orders-db:5432/orders"
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: orders-secrets
+                  key: SPRING_DATASOURCE_PASSWORD</code></pre>
+    <p>Secrets as environment variables are readable by every process in the container, show up in <code>kubectl exec ... env</code>, and sometimes in crash dumps and support bundles. Mounting them as a file and reading that file is the safer habit for anything long-lived.</p>
+
+    <h2>Apply and verify</h2>
+    <pre><code>kubectl apply -f orders-config.yaml -f orders-secret.yaml -f orders-deployment.yaml
+kubectl -n shop rollout status deployment/orders
+kubectl -n shop exec deploy/orders -- printenv | grep -E 'SPRING_|SERVER_'</code></pre>
+    <p>Seeing the variables is necessary but not sufficient: Spring can ignore a variable that maps to no property, so the value in the container can be right while the application still uses something else. Expose the actuator <code>env</code> endpoint in a staging namespace and ask Spring directly:</p>
+    <pre><code>curl -s localhost:8080/actuator/env/spring.datasource.url | jq</code></pre>
+    <p>The answer names the property source that supplied the value — <code>systemEnvironment</code> when the variable won, <code>class path resource [application.yml]</code> when it did not.</p>
+
+    <h2>Why the pod keeps the old value</h2>
+    <p>Environment variables are fixed when the container starts. Editing the ConfigMap changes the object and nothing else: the running pod keeps its environment, and the next start picks up the new value.</p>
+    <ul>
+      <li><strong>Manual:</strong> <code>kubectl rollout restart deployment/orders</code>.</li>
+      <li><strong>Helm:</strong> put a checksum of the ConfigMap into the pod template annotations, so any change alters the template and triggers a rollout.</li>
+      <li><strong>Files:</strong> mount the ConfigMap and import it with <code>spring.config.import=optional:configtree:/etc/config/</code>. Kubelet refreshes the files, and a refresh mechanism (Spring Cloud Kubernetes, or a scheduled <code>@RefreshScope</code> trigger) can pick them up without a restart.</li>
+    </ul>
+
+    <h2>When it starts but behaves wrong</h2>
+    <table>
+      <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>CreateContainerConfigError</code></td><td>A referenced ConfigMap or Secret key does not exist</td><td><code>kubectl describe pod</code> names the missing object; check the namespace too</td></tr>
+        <tr><td>ConfigMap rejected</td><td>An unquoted number or boolean</td><td>Quote every value</td></tr>
+        <tr><td>Starts with the jar's values</td><td>Variable name does not match the property</td><td><code>ddl-auto</code> is <code>DDLAUTO</code>; verify with the <a href="../index.html">checker</a></td></tr>
+        <tr><td>Profile settings missing</td><td><code>SPRING_PROFILES_ACTIVE</code> not set</td><td>Set it in the same container, or bake it into a profile-specific file</td></tr>
+        <tr><td>Password changed shape</td><td><code>$</code> in the value, expanded by Kubernetes</td><td>Write <code>$$</code>, or keep the secret out of the manifest</td></tr>
+        <tr><td>One broker instead of three</td><td>Only <code>..._0</code> was set</td><td>Set every index or none</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Checklist before the first deploy</h2>
+    <ol>
+      <li>Every variable name comes from the property path, with the dash removed.</li>
+      <li>No unquoted numbers or booleans in a ConfigMap or Secret.</li>
+      <li>Passwords are in a Secret or an external store, never in the ConfigMap and never in the image.</li>
+      <li>Lists have all their indexes, or none.</li>
+      <li><code>SPRING_PROFILES_ACTIVE</code> is set where a profile is expected.</li>
+      <li>A rollout happens when configuration changes, by checksum or by hand.</li>
+      <li>Nothing important is logged: <code>/actuator/env</code> masks values, a startup log of a password does not.</li>
+    </ol>
+
+    <p style="margin-top:28px"><a class="more" href="../index.html">Generate the env list from your file →</a> · <a class="more" href="../guide/index.html">Read the naming guide →</a></p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <span class="brand small">BootEnv</span>
+      <p>Spring Boot configuration, converted the way Spring reads it.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="../index.html">Tool</a>
+      <a href="../guide/index.html">Guide</a>
+      <a href="../faq/index.html">FAQ</a>
+      <a href="../about/index.html">About</a>
+      <a href="../privacy/index.html">Privacy</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

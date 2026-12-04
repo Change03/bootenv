@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://change03.github.io/bootenv/sitemap.xml
