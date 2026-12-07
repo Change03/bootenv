@@ -201,6 +201,17 @@ SERVER_PORT=8080"></textarea>
       <p>Production files often contain a database password that someone meant to rotate. The tool never sends your input anywhere, but the output can: a downloaded Secret manifest is plain text until the API server encodes it. Treat both like the secret they contain.</p>
     </div>
   </section>
+
+  <section class="wrap">
+    <div class="cta">
+      <h2>This converts one file. BootGrade audits the whole environment.</h2>
+      <p>BootGrade, the paid companion CLI, merges <code>application.yml</code>, profile documents, <code>.env</code>, compose files and Kubernetes ConfigMaps to show the value that actually applies in production, which file set it, and the override that hid it — with a patch for every issue it finds.</p>
+      <p class="cta-actions">
+        <a class="btn" href="https://hwmich5.gumroad.com/l/bootgrade" target="_blank" rel="noopener">BootGrade Pro — from $29</a>
+        <a class="btn ghost" href="https://github.com/Change03/bootgrade" target="_blank" rel="noopener">BootGrade source</a>
+      </p>
+    </div>
+  </section>
 </main>
 
 <footer class="site-footer">
@@ -213,6 +224,8 @@ SERVER_PORT=8080"></textarea>
       <a href="guide/index.html">Guide</a>
       <a href="faq/index.html">FAQ</a>
       <a href="about/index.html">About</a>
+      <a href="https://github.com/Change03/bootenv" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://hwmich5.gumroad.com/l/bootgrade" target="_blank" rel="noopener">BootGrade Pro</a>
       <a href="privacy/index.html">Privacy</a>
     </nav>
   </div>

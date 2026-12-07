@@ -221,6 +221,9 @@ textarea.is-drop { background: #eef4ff; box-shadow: inset 0 0 0 2px var(--accent
 .cta h2 { margin-top: 0; }
 .cta h2 { color: #fff; margin-top: 0; }
 .cta p { margin: 0; color: #c3cddd; max-width: 70ch; }
+.cta .cta-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
+.cta .btn.ghost { background: transparent; color: #e6edf7; border-color: #475569; }
+.cta .btn.ghost:hover { background: #1e293b; color: #fff; }
 
 .site-footer { margin-top: 56px; padding: 26px 0 40px; border-top: 1px solid var(--line); background: #fff; }
 .footer-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
